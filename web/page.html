@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sword mastery</title>
+<meta name="claude:search" content="A playable one-on-one rapier duel, a fast tactical fighting game in the spirit of Your Only Move Is HUSTLE. The player picks a strike, parry, step, feint or counter inside a short time window, against the computer or a second player on the same screen. Flat illustrated fencers in red and blue before a yellow Italian skyline, with sliders for the pace.">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #291733; color: #fff7e6; font: 17px/1.4 system-ui, sans-serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#status { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; }
+</style>
+</head>
+<body>
+<p id="status">Loading the duel…</p>
+<canvas id="glcanvas" tabindex="1" aria-label="Sword duel game"></canvas>
+<script>/*LOADER*/</script>
+<script>
+{
+  // The game is the Rust program in crates/duel-game, built for the browser and embedded here.
+  const packed = "/*WASM*/";
+  const status = document.getElementById("status");
+  const canvas = document.getElementById("glcanvas");
+  const fail = why => { canvas.style.display = "none"; status.textContent = "The game could not start: " + why; };
+  addEventListener("contextmenu", e => e.preventDefault());
+  canvas.addEventListener("pointerdown", () => canvas.focus());
+  if (!canvas.getContext || !document.createElement("canvas").getContext("webgl")) {
+    fail("this browser has no WebGL.");
+  } else {
+    (async () => {
+      const bytes = Uint8Array.from(atob(packed), c => c.charCodeAt(0));
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      const plain = await new Response(stream).arrayBuffer();
+      // The loader fetches a path, so hand it the bytes that are already here.
+      const realFetch = window.fetch;
+      window.fetch = (path, ...rest) => path === "duel.wasm"
+        ? Promise.resolve(new Response(plain, { headers: { "Content-Type": "application/wasm" } }))
+        : realFetch(path, ...rest);
+      load("duel.wasm");
+      canvas.focus();
+      const started = Date.now();
+      const wait = setInterval(() => {
+        if (typeof wasm_exports !== "undefined" && wasm_exports) { clearInterval(wait); status.remove(); }
+        else if (Date.now() - started > 15000) { clearInterval(wait); fail("it took too long to load."); }
+      }, 100);
+    })().catch(e => fail(e.message));
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[package]
+name = "duel-game"
+version = "0.1.0"
+edition = "2021"
+description = "Playable rapier duel for the browser, phone and desktop."
+publish = false
+
+[dependencies]
+duel-core = { path = "../duel-core" }
+macroquad = { version = "0.4.16", default-features = false }

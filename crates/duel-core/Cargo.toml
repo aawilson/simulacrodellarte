@@ -1,0 +1,6 @@
+[package]
+name = "duel-core"
+version = "0.1.0"
+edition = "2021"
+description = "Rules, pacing and computer opponent for a tempo-based rapier duel. No graphics, no dependencies."
+publish = false
